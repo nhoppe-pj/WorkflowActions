@@ -5,6 +5,11 @@ PROJECT_PATH="${1:-}"
 
 echo "Received project path: $PROJECT_PATH"
 
+if ! command -v dotnet >/dev/null 2>&1; then
+  echo "ERROR: dotnet SDK is not installed or not in PATH."
+  exit 1
+fi
+
 if [[ -z "$PROJECT_PATH" ]]; then
   echo "ERROR: Provide a project path as the first argument."
   exit 1
