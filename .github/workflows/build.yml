@@ -3,6 +3,11 @@ name: Build .NET project
 on:
   workflow_dispatch:
 
+env:
+  DOTNET_VERSION: 10.0.x
+  PROJECT_PATH: ./src/MojaAplikacja/MojaAplikacja.csproj
+  BUILD_CONFIGURATION: Release
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -11,3 +16,27 @@ jobs:
       - name: Confirm runner
         shell: bash
         run: echo "Runner is ready"
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Show SDK version
+        shell: bash
+        run: dotnet --version
+
+      - name: Restore dependencies
+        shell: bash
+        run: dotnet restore "$PROJECT_PATH"
+
+      - name: Build project
+        shell: bash
+        run: dotnet build "$PROJECT_PATH" --configuration "$BUILD_CONFIGURATION" --no-restore
+
+      - name: Run project
+        shell: bash
+        run: dotnet run --project "$PROJECT_PATH" --configuration "$BUILD_CONFIGURATION" --no-build
