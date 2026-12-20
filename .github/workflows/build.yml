@@ -19,7 +19,7 @@ concurrency:
   
 env:
   DOTNET_VERSION: 10.0.x
-  PROJECT_PATH: ./src/MojaAplikacja/MojaAplikacja.csproj
+  PROJECT_PATH: ./src/ProjectThatDoesNotExist/Project.csproj
   BUILD_CONFIGURATION: Release
 
 jobs:
