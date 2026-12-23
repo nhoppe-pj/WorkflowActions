@@ -1,74 +1,114 @@
-name: Build .NET project
+name: Sprawdzanie projektu .NET
 
 on:
   workflow_dispatch:
   push:
     branches:
       - main
-    paths-ignore:
-      - '**.md'
   pull_request:
     branches:
       - main
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
-  
+
 env:
-  DOTNET_VERSION: 10.0.x
-  PROJECT_PATH: ./src/MojaAplikacja/MojaAplikacja.csproj
-  BUILD_CONFIGURATION: Release
+  WERSJA_DOTNET: 10.0.x
+  SCIEZKA_PROJEKTU: ./src/MojaAplikacja/MojaAplikacja.csproj
+  PROJEKT_TESTOWY: ./tests/MojaAplikacja.Testy/MojaAplikacja.Testy.csproj
+  KONFIGURACJA: Release
+
+defaults:
+  run:
+    shell: bash
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Confirm runner
-        shell: bash
-        run: echo "Runner is ready"
+      - name: Pobranie repozytorium
+        uses: actions/checkout@v7
 
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Check repository structure
-        shell: bash
-        run: bash scripts/check-repository.sh "$PROJECT_PATH"
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+      - name: Instalacja .NET
+        uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: ${{ env.DOTNET_VERSION }}
+          dotnet-version: ${{ env.WERSJA_DOTNET }}
 
-      - name: Show SDK version
-        shell: bash
+      - name: Sprawdzenie struktury repozytorium
+        run: bash scripts/check-repository.sh "$SCIEZKA_PROJEKTU"
+
+      - name: Sprawdzenie wersji .NET
         run: dotnet --version
 
-      - name: Restore dependencies
-        shell: bash
-        run: dotnet restore "$PROJECT_PATH"
+      - name: Przywrócenie zależności
+        run: dotnet restore "$SCIEZKA_PROJEKTU"
 
-      - name: Build project
-        shell: bash
-        run: dotnet build "$PROJECT_PATH" --configuration "$BUILD_CONFIGURATION" --no-restore
+      - name: Kompilacja programu
+        run: dotnet build "$SCIEZKA_PROJEKTU" --configuration "$KONFIGURACJA" --no-restore
 
-      - name: Publish project
-        shell: bash
-        run: dotnet publish "$PROJECT_PATH" --configuration Release --no-restore --output ./artifacts/app
+      - name: Uruchomienie programu
+        run: dotnet run --project "$SCIEZKA_PROJEKTU" --configuration "$KONFIGURACJA" --no-build
 
-      - name: List artifact contents
-        shell: bash
+      - name: Przygotowanie programu do publikacji
+        run: dotnet publish "$SCIEZKA_PROJEKTU" --configuration "$KONFIGURACJA" --no-build --output ./artifacts/app
+
+      - name: Wyświetlenie listy plików
         run: ls -R ./artifacts/app
 
-      - name: Upload build artifact
-        uses: actions/upload-artifact@v4
+      - name: Zapisanie programu jako artefaktu
+        uses: actions/upload-artifact@v7
         with:
-          name: app-${{ github.sha }}
+          name: aplikacja-${{ github.sha }}
           path: ./artifacts/app
           if-no-files-found: error
           retention-days: 7
 
-      - name: Run project
-        shell: bash
-        run: dotnet run --project "$PROJECT_PATH" --configuration "$BUILD_CONFIGURATION" --no-build
+  format:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Pobranie repozytorium
+        uses: actions/checkout@v7
+
+      - name: Instalacja .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ env.WERSJA_DOTNET }}
+
+      - name: Sprawdzenie formatowania programu i testów
+        run: dotnet format --verify-no-changes
+
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Pobranie repozytorium
+        uses: actions/checkout@v7
+
+      - name: Instalacja .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ env.WERSJA_DOTNET }}
+
+      - name: Uruchomienie testów xUnit
+        run: >
+          dotnet test "$PROJEKT_TESTOWY"
+          --configuration "$KONFIGURACJA"
+          --logger "console;verbosity=normal"
+          --logger "trx;LogFileName=wyniki-testow.trx"
+          --results-directory ./TestResults
+
+      - name: Zapisanie wyników testów
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: wyniki-testow
+          path: ./TestResults
+          if-no-files-found: error
+          retention-days: 7

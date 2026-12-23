@@ -1,29 +1,28 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-PROJECT_PATH="${1:-}"
+SCIEZKA_PROJEKTU="${1:-}"
 
-echo "Received project path: $PROJECT_PATH"
+echo "Podana ścieżka do projektu to $SCIEZKA_PROJEKTU"
 
 if ! command -v dotnet >/dev/null 2>&1; then
-  echo "ERROR: dotnet SDK is not installed or not in PATH."
+  echo "Nie znaleziono zestawu .NET SDK. Sprawdź instalację i zmienną PATH."
   exit 1
 fi
 
-if [[ -z "$PROJECT_PATH" ]]; then
-  echo "ERROR: Provide a project path as the first argument."
+if [[ -z "$SCIEZKA_PROJEKTU" ]]; then
+  echo "Podaj ścieżkę do projektu jako pierwszy argument."
   exit 1
 fi
 
-if [[ ! -f "$PROJECT_PATH" ]]; then
-  echo "ERROR: Project file not found: $PROJECT_PATH"
+if [[ ! -f "$SCIEZKA_PROJEKTU" ]]; then
+  echo "Nie znaleziono pliku projektu $SCIEZKA_PROJEKTU"
   exit 1
 fi
 
 if [[ ! -s "README.md" ]]; then
-  echo "ERROR: README.md is missing or empty."
+  echo "Brakuje pliku README.md lub plik jest pusty."
   exit 1
 fi
 
-echo "Repository check passed."
-echo "Project: $PROJECT_PATH"
+echo "Struktura repozytorium jest poprawna."
