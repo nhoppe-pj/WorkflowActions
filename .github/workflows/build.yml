@@ -5,8 +5,6 @@ on:
   push:
     branches:
       - main
-    paths-ignore:
-      - '**.md'
   pull_request:
     branches:
       - main
@@ -18,6 +16,7 @@ concurrency:
 env:
   DOTNET_VERSION: 10.0.x
   PROJECT_PATH: ./src/MojaAplikacja/MojaAplikacja.csproj
+  TEST_PROJECT_PATH: ./tests/MojaAplikacja.Testy/MojaAplikacja.Testy.csproj
   BUILD_CONFIGURATION: Release
 
 jobs:
@@ -72,3 +71,35 @@ jobs:
       - name: Run project
         shell: bash
         run: dotnet run --project "$PROJECT_PATH" --configuration "$BUILD_CONFIGURATION" --no-build
+
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - name: Sprawdzenie formatowania
+        run: |
+          dotnet format "$PROJECT_PATH" --verify-no-changes
+          dotnet format "$TEST_PROJECT_PATH" --verify-no-changes
+
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - name: Testy jednostkowe
+        run: >
+          dotnet test "$TEST_PROJECT_PATH" --configuration "$BUILD_CONFIGURATION"
+          --logger "trx;LogFileName=wyniki-testow.trx" --results-directory ./TestResults
+      - name: Zapisanie wyników testów
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wyniki-testow
+          path: ./TestResults
+          retention-days: 7
