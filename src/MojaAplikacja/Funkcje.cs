@@ -6,6 +6,8 @@ public partial class Program
     {
         if (string.IsNullOrWhiteSpace(imie)) return "Witaj, świecie!";
 
-        return $"Witaj, {imie.Trim()}!";
+        string[] imiona = imie.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        string pelneImie = string.Join(" ", imiona);
+        return $"Witaj, {pelneImie}!";
     }
 }
