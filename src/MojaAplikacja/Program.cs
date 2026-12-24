@@ -1,10 +1,10 @@
-namespace MojaAplikacja;
+﻿Console.WriteLine(Funkcje.UtworzPowitanie("World"));
 
-public partial class Program
+public static class Funkcje
 {
-    static void Main(string[] args)
+    public static string UtworzPowitanie(string imie)
     {
-        string? imie = args.Length > 0 ? args[0] : null;
-        Console.WriteLine(UtworzPowitanie(imie));
+        string[] imiona = imie.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return "Hello, " + string.Join(" ", imiona) + "!";
     }
 }

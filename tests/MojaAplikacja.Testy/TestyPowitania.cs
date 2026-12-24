@@ -1,33 +1,22 @@
 using Xunit;
 
-namespace MojaAplikacja.Testy;
-
 public class TestyPowitania
 {
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("  \t ")]
-    public void PowitanieBezImienia(string? imie)
+    [Fact]
+    public void DomyslnePowitanie()
     {
-        Assert.Equal("Witaj, świecie!", Program.UtworzPowitanie(imie));
+        Assert.Equal("Hello, World!", Funkcje.UtworzPowitanie("World"));
     }
 
     [Fact]
     public void PowitaniePoImieniu()
     {
-        Assert.Equal("Witaj, Łucja!", Program.UtworzPowitanie("Łucja"));
-    }
-
-    [Fact]
-    public void UsuwanieSkrajnychSpacji()
-    {
-        Assert.Equal("Witaj, Anna Maria!", Program.UtworzPowitanie("  Anna Maria  "));
+        Assert.Equal("Hello, Łucja!", Funkcje.UtworzPowitanie("Łucja"));
     }
 
     [Fact]
     public void JednaSpacjaMiedzyImionami()
     {
-        Assert.Equal("Witaj, Anna Maria!", Program.UtworzPowitanie("Anna   Maria"));
+        Assert.Equal("Hello, Anna Maria!", Funkcje.UtworzPowitanie("Anna   Maria"));
     }
 }

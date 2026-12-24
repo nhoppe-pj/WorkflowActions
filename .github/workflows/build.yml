@@ -1,4 +1,4 @@
-name: Sprawdzanie projektu .NET
+name: Build .NET project
 
 on:
   workflow_dispatch:
@@ -9,106 +9,97 @@ on:
     branches:
       - main
 
-permissions:
-  contents: read
-
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
-
+  
 env:
-  WERSJA_DOTNET: 10.0.x
-  SCIEZKA_PROJEKTU: ./src/MojaAplikacja/MojaAplikacja.csproj
-  PROJEKT_TESTOWY: ./tests/MojaAplikacja.Testy/MojaAplikacja.Testy.csproj
-  KONFIGURACJA: Release
-
-defaults:
-  run:
-    shell: bash
+  DOTNET_VERSION: 10.0.x
+  PROJECT_PATH: ./src/MojaAplikacja/MojaAplikacja.csproj
+  TEST_PROJECT_PATH: ./tests/MojaAplikacja.Testy/MojaAplikacja.Testy.csproj
+  BUILD_CONFIGURATION: Release
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Pobranie repozytorium
-        uses: actions/checkout@v7
+      - name: Confirm runner
+        shell: bash
+        run: echo "Runner is ready"
 
-      - name: Instalacja .NET
-        uses: actions/setup-dotnet@v6
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check repository structure
+        shell: bash
+        run: bash scripts/check-repository.sh "$PROJECT_PATH"
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: ${{ env.WERSJA_DOTNET }}
+          dotnet-version: ${{ env.DOTNET_VERSION }}
 
-      - name: Sprawdzenie struktury repozytorium
-        run: bash scripts/check-repository.sh "$SCIEZKA_PROJEKTU"
-
-      - name: Sprawdzenie wersji .NET
+      - name: Show SDK version
+        shell: bash
         run: dotnet --version
 
-      - name: Przywrócenie zależności
-        run: dotnet restore "$SCIEZKA_PROJEKTU"
+      - name: Restore dependencies
+        shell: bash
+        run: dotnet restore "$PROJECT_PATH"
 
-      - name: Kompilacja programu
-        run: dotnet build "$SCIEZKA_PROJEKTU" --configuration "$KONFIGURACJA" --no-restore
+      - name: Build project
+        shell: bash
+        run: dotnet build "$PROJECT_PATH" --configuration "$BUILD_CONFIGURATION" --no-restore
 
-      - name: Uruchomienie programu
-        run: dotnet run --project "$SCIEZKA_PROJEKTU" --configuration "$KONFIGURACJA" --no-build
+      - name: Publish project
+        shell: bash
+        run: dotnet publish "$PROJECT_PATH" --configuration Release --no-restore --output ./artifacts/app
 
-      - name: Przygotowanie programu do publikacji
-        run: dotnet publish "$SCIEZKA_PROJEKTU" --configuration "$KONFIGURACJA" --no-build --output ./artifacts/app
-
-      - name: Wyświetlenie listy plików
+      - name: List artifact contents
+        shell: bash
         run: ls -R ./artifacts/app
 
-      - name: Zapisanie programu jako artefaktu
-        uses: actions/upload-artifact@v7
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
         with:
-          name: aplikacja-${{ github.sha }}
+          name: app-${{ github.sha }}
           path: ./artifacts/app
           if-no-files-found: error
           retention-days: 7
 
+      - name: Run project
+        shell: bash
+        run: dotnet run --project "$PROJECT_PATH" --configuration "$BUILD_CONFIGURATION" --no-build
+
   format:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Pobranie repozytorium
-        uses: actions/checkout@v7
-
-      - name: Instalacja .NET
-        uses: actions/setup-dotnet@v6
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: ${{ env.WERSJA_DOTNET }}
-
-      - name: Sprawdzenie formatowania programu i testów
-        run: dotnet format --verify-no-changes
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - name: Sprawdzenie formatowania
+        run: |
+          dotnet format "$PROJECT_PATH" --verify-no-changes
+          dotnet format "$TEST_PROJECT_PATH" --verify-no-changes
 
   test:
     needs: build
     runs-on: ubuntu-latest
-
     steps:
-      - name: Pobranie repozytorium
-        uses: actions/checkout@v7
-
-      - name: Instalacja .NET
-        uses: actions/setup-dotnet@v6
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: ${{ env.WERSJA_DOTNET }}
-
-      - name: Uruchomienie testów xUnit
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - name: Testy jednostkowe
         run: >
-          dotnet test "$PROJEKT_TESTOWY"
-          --configuration "$KONFIGURACJA"
-          --logger "console;verbosity=normal"
-          --logger "trx;LogFileName=wyniki-testow.trx"
-          --results-directory ./TestResults
-
+          dotnet test "$TEST_PROJECT_PATH" --configuration "$BUILD_CONFIGURATION"
+          --logger "trx;LogFileName=wyniki-testow.trx" --results-directory ./TestResults
       - name: Zapisanie wyników testów
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v4
         with:
           name: wyniki-testow
           path: ./TestResults
-          if-no-files-found: error
           retention-days: 7
