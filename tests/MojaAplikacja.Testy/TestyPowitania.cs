@@ -24,4 +24,10 @@ public class TestyPowitania
     {
         Assert.Equal("Witaj, Anna Maria!", Program.UtworzPowitanie("  Anna Maria  "));
     }
+
+    [Fact]
+    public void JednaSpacjaMiedzyImionami()
+    {
+        Assert.Equal("Witaj, Anna Maria!", Program.UtworzPowitanie("Anna   Maria"));
+    }
 }
